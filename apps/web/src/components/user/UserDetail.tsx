@@ -4,7 +4,8 @@
 
 import React, { useState, useEffect } from 'react';
 import { User } from '@/shared';
-import { LoadingSpinner, ConfirmDialog } from '../common';
+import { LoadingSpinner } from '../common';
+import ConfirmDialog from '../common/ConfirmDialog';
 
 /**
  * UserDetail component props

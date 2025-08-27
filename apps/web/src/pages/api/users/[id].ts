@@ -83,6 +83,78 @@ const handleGetUser = async (
 };
 
 /**
+ * Handle DELETE /api/users/[id] - Delete user by ID
+ */
+const handleDeleteUser = async (
+  req: NextApiRequest,
+  res: NextApiResponse<ApiResponse<{ deleted: boolean }>>
+): Promise<void> => {
+  const { id } = req.query;
+
+  // Validate ID parameter
+  if (!id || typeof id !== 'string') {
+    const response = createErrorResponse(
+      ERROR_CODES.VALIDATION_ERROR,
+      'User ID is required',
+      { field: 'id', message: 'ID parameter is missing or invalid' },
+      req.headers['x-request-id'] as string
+    );
+    return res.status(HTTP_STATUS.BAD_REQUEST).json(response);
+  }
+
+  // Validate UUID format
+  if (!isValidUUID(id)) {
+    const response = createErrorResponse(
+      ERROR_CODES.VALIDATION_ERROR,
+      'Invalid user ID format',
+      { field: 'id', message: 'ID must be a valid UUID' },
+      req.headers['x-request-id'] as string
+    );
+    return res.status(HTTP_STATUS.BAD_REQUEST).json(response);
+  }
+
+  // Get user repository
+  const userRepository = getUserRepository();
+
+  // Ensure user exists before deleting
+  const existingUserResult = await userRepository.findById(id);
+  if (existingUserResult.error) {
+    const response = createErrorResponse(
+      existingUserResult.error.code,
+      existingUserResult.error.message,
+      existingUserResult.error.details,
+      req.headers['x-request-id'] as string
+    );
+    return res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).json(response);
+  }
+
+  if (!existingUserResult.data) {
+    const response = createErrorResponse(
+      ERROR_CODES.USER_NOT_FOUND,
+      'User not found',
+      { id },
+      req.headers['x-request-id'] as string
+    );
+    return res.status(HTTP_STATUS.NOT_FOUND).json(response);
+  }
+
+  // Perform deletion
+  const deleteResult = await userRepository.delete(id);
+  if (deleteResult.error) {
+    const response = createErrorResponse(
+      deleteResult.error.code,
+      deleteResult.error.message,
+      deleteResult.error.details,
+      req.headers['x-request-id'] as string
+    );
+    return res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).json(response);
+  }
+
+  const response = createSuccessResponse({ deleted: true });
+  res.status(HTTP_STATUS.OK).json(response);
+};
+
+/**
  * Handle PUT /api/users/[id] - Update user by ID
  */
 const handlePutUser = async (
@@ -167,7 +239,11 @@ const handlePutUser = async (
   
   // Remove id and audit fields from update data since they should not be manually updated
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { id: _userId, createdAt, updatedAt, ...userUpdateData } = updateData as any;
+  const { id: _userId, createdAt, updatedAt, ...userUpdateData } = updateData as {
+    id: string;
+    createdAt?: Date;
+    updatedAt?: Date;
+  } & Record<string, unknown>;
   
   // Update user
   const updateResult = await userRepository.update(id, userUpdateData);
@@ -198,20 +274,23 @@ const handler = async (
       return handleGetUser(req, res);
     case 'PUT':
       return handlePutUser(req, res);
+    case 'DELETE':
+      // Cast response type to match delete handler's response shape
+      return handleDeleteUser(req, res as unknown as NextApiResponse<ApiResponse<{ deleted: boolean }>>);
     default:
       const response = createErrorResponse(
         ERROR_CODES.METHOD_NOT_ALLOWED,
         `Method ${req.method} not allowed`,
-        { allowedMethods: ['GET', 'PUT'] },
+        { allowedMethods: ['GET', 'PUT', 'DELETE'] },
         req.headers['x-request-id'] as string
       );
-      res.setHeader('Allow', ['GET', 'PUT']);
+      res.setHeader('Allow', ['GET', 'PUT', 'DELETE']);
       res.status(HTTP_STATUS.METHOD_NOT_ALLOWED).json(response);
   }
 };
 
 export default withApiValidation(handler, {
-  allowedMethods: ['GET', 'PUT'],
+  allowedMethods: ['GET', 'PUT', 'DELETE'],
   requireContentType: false, // GET doesn't need content type, PUT will be validated by body validation
   operation: 'user-by-id-endpoint',
 });
