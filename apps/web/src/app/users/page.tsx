@@ -58,6 +58,18 @@ const UsersPage: React.FC = () => {
     }, 5000);
   };
 
+  const handleDeleteUser = (user: User) => {
+    setNotification({
+      type: 'success',
+      message: `User "${user.firstName} ${user.lastName}" deleted successfully!`
+    });
+    
+    // Auto-hide notification after 5 seconds
+    setTimeout(() => {
+      setNotification(null);
+    }, 5000);
+  };
+
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Notification */}
@@ -116,6 +128,7 @@ const UsersPage: React.FC = () => {
             onAddUser={handleAddUser} 
             onViewUser={handleViewUser}
             onEditUser={handleEditUser}
+            onDeleteUser={handleDeleteUser}
           />
         </div>
       </div>

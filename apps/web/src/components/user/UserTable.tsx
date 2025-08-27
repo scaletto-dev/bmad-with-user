@@ -7,6 +7,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import Table, { TableColumn } from '../ui/Table';
 import Pagination from '../ui/Pagination';
 import EmptyState from '../common/EmptyState';
+import ConfirmDialog from '../common/ConfirmDialog';
 import { userService, formatUserName, formatUserStatus, getStatusBadgeClasses, formatDate } from '../../services/user-service';
 import type { User, UserListResponse } from '@/shared';
 
@@ -20,6 +21,7 @@ export interface UserTableProps {
   onAddUser?: () => void;
   onViewUser?: (user: User) => void;
   onEditUser?: (user: User) => void;
+  onDeleteUser?: (user: User) => void;
 }
 
 /**
@@ -27,11 +29,12 @@ export interface UserTableProps {
  */
 const UserTable: React.FC<UserTableProps> = ({
   initialPage = 1,
-  initialPageSize = 25,
+  initialPageSize = 5,
   className = '',
   onAddUser,
   onViewUser,
   onEditUser,
+  onDeleteUser,
 }) => {
   const [data, setData] = useState<UserListResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -40,6 +43,11 @@ const UserTable: React.FC<UserTableProps> = ({
   const [pageSize, setPageSize] = useState(initialPageSize);
   const [sortColumn, setSortColumn] = useState<string>('createdAt');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
+  
+  // Delete confirmation state
+  const [userToDelete, setUserToDelete] = useState<User | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
 
   /**
    * Fetch users data
@@ -78,11 +86,23 @@ const UserTable: React.FC<UserTableProps> = ({
    */
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      // Prevent shortcuts when dialog is open
+      if (userToDelete) return;
+      
       // Ctrl+N for adding new user
       if (event.ctrlKey && event.key === 'n') {
         event.preventDefault();
         if (onAddUser) {
           onAddUser();
+        }
+      }
+      
+      // Delete key for deleting selected user
+      if (event.key === 'Delete' && selectedUserId && onDeleteUser && data) {
+        event.preventDefault();
+        const userToDelete = data.users.find(u => u.id === selectedUserId);
+        if (userToDelete) {
+          handleDeleteUser(userToDelete);
         }
       }
     };
@@ -91,7 +111,7 @@ const UserTable: React.FC<UserTableProps> = ({
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [onAddUser]);
+  }, [onAddUser, onDeleteUser, selectedUserId, userToDelete, data]);
 
   /**
    * Handle page change
@@ -122,6 +142,61 @@ const UserTable: React.FC<UserTableProps> = ({
    */
   const handleRetry = () => {
     fetchUsers();
+  };
+
+  /**
+   * Handle delete user request
+   */
+  const handleDeleteUser = (user: User) => {
+    setUserToDelete(user);
+  };
+
+  /**
+   * Handle delete confirmation
+   */
+  const handleDeleteConfirm = async () => {
+    if (!userToDelete || !onDeleteUser) return;
+
+    try {
+      setIsDeleting(true);
+      
+      // Call the delete service
+      await userService.deleteUser(userToDelete.id);
+      
+      // Remove user from local state immediately
+      if (data) {
+        const updatedUsers = data.users.filter(u => u.id !== userToDelete.id);
+        setData({
+          ...data,
+          users: updatedUsers,
+          total: data.total - 1,
+        });
+      }
+      
+      // Call parent callback for additional handling (like notifications)
+      onDeleteUser(userToDelete);
+      
+      // Close dialog
+      setUserToDelete(null);
+      
+    } catch (error) {
+      // Close dialog and let the error bubble up to show error notifications
+      setUserToDelete(null);
+      
+      // For now, just log the error - parent component should handle error notifications
+      console.error('Failed to delete user:', error);
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  /**
+   * Handle delete cancellation
+   */
+  const handleDeleteCancel = () => {
+    if (!isDeleting) {
+      setUserToDelete(null);
+    }
   };
 
   /**
@@ -194,7 +269,11 @@ const UserTable: React.FC<UserTableProps> = ({
       sortable: false,
       className: 'text-right',
       render: (_, user) => (
-        <div className="flex items-center justify-end space-x-2">
+        <div 
+          className="flex items-center justify-end space-x-2"
+          onClick={() => setSelectedUserId(user.id)}
+          onFocus={() => setSelectedUserId(user.id)}
+        >
           {onViewUser && (
             <button
               onClick={() => onViewUser(user)}
@@ -218,6 +297,19 @@ const UserTable: React.FC<UserTableProps> = ({
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
               </svg>
               <span className="ml-1">Edit</span>
+            </button>
+          )}
+          {onDeleteUser && (
+            <button
+              onClick={() => handleDeleteUser(user)}
+              disabled={isDeleting}
+              className="inline-flex items-center px-2.5 py-1.5 border border-red-300 shadow-sm text-xs font-medium rounded text-red-700 bg-white hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              title="Delete user (Delete key)"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+              <span className="ml-1">Delete</span>
             </button>
           )}
         </div>
@@ -422,11 +514,40 @@ const UserTable: React.FC<UserTableProps> = ({
             onPageSizeChange={handlePageSizeChange}
           />
         )}
+        
+        {/* Delete Confirmation Dialog */}
+        <ConfirmDialog
+          isOpen={!!userToDelete}
+          title="Delete User"
+          message={`Are you sure you want to permanently delete ${userToDelete ? formatUserName(userToDelete) : ''}? This action cannot be undone.`}
+          confirmText="Delete"
+          cancelText="Cancel"
+          variant="danger"
+          loading={isDeleting}
+          onConfirm={handleDeleteConfirm}
+          onCancel={handleDeleteCancel}
+        />
       </div>
     );
   }
 
-  return null;
+  return (
+    <>
+      {/* Delete Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={!!userToDelete}
+        title="Delete User"
+        message={`Are you sure you want to permanently delete ${userToDelete ? formatUserName(userToDelete) : ''}? This action cannot be undone.`}
+        confirmText="Delete"
+        cancelText="Cancel"
+        variant="danger"
+        loading={isDeleting}
+        onConfirm={handleDeleteConfirm}
+        onCancel={handleDeleteCancel}
+      />
+      {null}
+    </>
+  );
 };
 
 export default UserTable;

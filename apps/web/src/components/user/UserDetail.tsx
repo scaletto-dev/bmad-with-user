@@ -2,9 +2,9 @@
  * UserDetail component for displaying user information in organized sections
  */
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { User } from '@/shared';
-import { LoadingSpinner } from '../common';
+import { LoadingSpinner, ConfirmDialog } from '../common';
 
 /**
  * UserDetail component props
@@ -16,6 +16,7 @@ export interface UserDetailProps {
   error?: string | null;
   onClose: () => void;
   onEdit?: () => void;
+  onDelete?: () => void;
 }
 
 /**
@@ -130,8 +131,57 @@ const UserDetail: React.FC<UserDetailProps> = ({
   loading = false,
   error = null,
   onClose,
-  onEdit
+  onEdit,
+  onDelete
 }) => {
+  // Delete confirmation state
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  // Handle keyboard shortcuts
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      // Prevent shortcuts when dialog is open
+      if (showDeleteDialog) return;
+      
+      // Delete key for deleting user
+      if (event.key === 'Delete' && onDelete && user) {
+        event.preventDefault();
+        setShowDeleteDialog(true);
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [onDelete, user, showDeleteDialog]);
+
+  // Handle delete request
+  const handleDeleteRequest = () => {
+    setShowDeleteDialog(true);
+  };
+
+  // Handle delete confirmation
+  const handleDeleteConfirm = async () => {
+    if (!onDelete) return;
+
+    try {
+      setIsDeleting(true);
+      onDelete();
+    } finally {
+      setIsDeleting(false);
+      setShowDeleteDialog(false);
+    }
+  };
+
+  // Handle delete cancellation
+  const handleDeleteCancel = () => {
+    if (!isDeleting) {
+      setShowDeleteDialog(false);
+    }
+  };
+
   // Loading state
   if (loading) {
     return (
@@ -216,6 +266,19 @@ const UserDetail: React.FC<UserDetailProps> = ({
                 Edit
               </button>
             )}
+            {onDelete && (
+              <button
+                onClick={handleDeleteRequest}
+                disabled={isDeleting}
+                className="inline-flex items-center px-4 py-2 border border-red-300 text-sm font-medium rounded-md text-red-700 bg-white hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                title="Delete user (Delete key)"
+              >
+                <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+                Delete
+              </button>
+            )}
             <button
               onClick={onClose}
               className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
@@ -281,6 +344,19 @@ const UserDetail: React.FC<UserDetailProps> = ({
           </div>
         </dl>
       </div>
+      
+      {/* Delete Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={showDeleteDialog}
+        title="Delete User"
+        message={`Are you sure you want to permanently delete ${user.firstName} ${user.lastName}? This action cannot be undone.`}
+        confirmText="Delete"
+        cancelText="Cancel"
+        variant="danger"
+        loading={isDeleting}
+        onConfirm={handleDeleteConfirm}
+        onCancel={handleDeleteCancel}
+      />
     </div>
   );
 };
