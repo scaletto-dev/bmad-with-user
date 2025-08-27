@@ -41,7 +41,15 @@ export const CreateUserRequestSchema = z.object({
   role: z.string().default('user'),
   department: z.string().optional(),
   jobTitle: z.string().optional(),
-  dateOfBirth: z.string().optional().transform((val) => val ? new Date(val) : undefined),
+  dateOfBirth: z.string().optional().refine((val) => {
+    if (!val) return true; // Optional field
+    // Check if it's a valid date string (YYYY-MM-DD format)
+    const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
+    if (!dateRegex.test(val)) return false;
+    // Check if it's a valid date
+    const date = new Date(val);
+    return !isNaN(date.getTime());
+  }, { message: 'Invalid date format. Expected YYYY-MM-DD' }),
   address: z.string().optional(),
   city: z.string().optional(),
   country: z.string().optional(),

@@ -7,16 +7,14 @@ import type {
   UserListResponse, 
   User, 
   CreateUserRequest, 
-  UpdateUserRequest,
   UserQueryParams,
-  UserStatus,
-  ApiResponse 
+  UserStatus 
 } from '@/shared';
 
 /**
  * Parameters for fetching users (using shared types)
  */
-export interface FetchUsersParams extends Partial<UserQueryParams> {}
+export type FetchUsersParams = Partial<UserQueryParams>;
 
 /**
  * Result of fetching users with loading and error state
@@ -112,6 +110,60 @@ export const userService = {
       if (error instanceof ApiError) {
         if (error.status === 404) {
           throw new Error('User not found.');
+        }
+        if (error.status === 409) {
+          throw new Error('Email address already exists. Please use a different email.');
+        }
+        throw new Error(error.userMessage);
+      }
+      throw new Error('Failed to update user. Please try again.');
+    }
+  },
+
+  /**
+   * Update existing user with optimistic UI updates
+   */
+  updateUserOptimistic: async (
+    id: string, 
+    userData: Partial<CreateUserRequest>,
+    onOptimisticUpdate?: (updatedUser: User) => void,
+    onRollback?: (originalUser: User) => void
+  ): Promise<User> => {
+    let originalUser: User | null = null;
+    
+    try {
+      // First get the current user data for rollback
+      if (onOptimisticUpdate || onRollback) {
+        originalUser = await userService.getUserById(id);
+        
+        // Apply optimistic update if callback provided
+        if (onOptimisticUpdate && originalUser) {
+          const optimisticUser: User = {
+            ...originalUser,
+            ...userData,
+            updatedAt: new Date() // This is just for UI display, not sent to API
+          };
+          onOptimisticUpdate(optimisticUser);
+        }
+      }
+      
+      // Perform the actual API call
+      const response = await apiClient.put<User>(`/users/${id}`, userData);
+      return response;
+      
+    } catch (error) {
+      // Rollback optimistic update on error
+      if (onRollback && originalUser) {
+        onRollback(originalUser);
+      }
+      
+      // Re-throw the error with appropriate message
+      if (error instanceof ApiError) {
+        if (error.status === 404) {
+          throw new Error('User not found.');
+        }
+        if (error.status === 409) {
+          throw new Error('Email address already exists. Please use a different email.');
         }
         throw new Error(error.userMessage);
       }

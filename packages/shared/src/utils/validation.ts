@@ -38,8 +38,8 @@ export const isNotEmptyString = (value: string | null | undefined): value is str
  * Check if phone number is valid format
  */
 export const isValidPhoneNumber = (phone: string): boolean => {
-  // Basic phone validation - allows various international formats
-  const phoneRegex = /^[\+]?[1-9][\d]{0,15}$/;
+  // Basic phone validation - allows various international formats including Vietnamese numbers starting with 0
+  const phoneRegex = /^[\+]?[0-9][\d]{0,15}$/;
   const cleanPhone = phone.replace(/[\s\-\(\)\.]/g, '');
   return phoneRegex.test(cleanPhone);
 };
@@ -89,9 +89,15 @@ export const createUserValidationSchema = z.object({
   role: z.string().min(1, 'Role is required').max(50, 'Role too long'),
   department: z.string().max(100, 'Department name too long').optional(),
   jobTitle: z.string().max(100, 'Job title too long').optional(),
-  dateOfBirth: z.date().refine(isValidDateOfBirth, {
-    message: 'Invalid date of birth',
-  }).optional(),
+  dateOfBirth: z.string().optional().refine((val) => {
+    if (!val) return true; // Optional field
+    // Check if it's a valid date string (YYYY-MM-DD format)
+    const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
+    if (!dateRegex.test(val)) return false;
+    // Check if it's a valid date
+    const date = new Date(val);
+    return !isNaN(date.getTime()) && isValidDateOfBirth(date);
+  }, { message: 'Invalid date format. Expected YYYY-MM-DD' }),
   address: z.string().max(255, 'Address too long').optional(),
   city: z.string().max(100, 'City name too long').optional(),
   country: z.string().max(100, 'Country name too long').optional(),

@@ -121,9 +121,12 @@ export class UserRepository extends BaseRepository {
    */
   async update(id: string, userData: Partial<CreateUserRequest>): Promise<RepositoryResponse<User>> {
     try {
+      // Remove audit fields that should not be manually updated
+      const { createdAt, updatedAt, ...updateData } = userData as any;
+      
       const { data, error } = await this.client
         .from('users')
-        .update(userData)
+        .update(updateData)
         .eq('id', id)
         .select()
         .single();

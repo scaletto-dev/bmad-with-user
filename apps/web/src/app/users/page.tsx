@@ -1,10 +1,12 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { UserTable, UserFormModal } from '../../components/user';
 import type { User } from '@/shared';
 
 const UsersPage: React.FC = () => {
+  const router = useRouter();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<User | undefined>(undefined);
   const [notification, setNotification] = useState<{
@@ -18,8 +20,11 @@ const UsersPage: React.FC = () => {
   };
 
   const handleEditUser = (user: User) => {
-    setSelectedUser(user);
-    setIsModalOpen(true);
+    router.push(`/users/${user.id}/edit`);
+  };
+
+  const handleViewUser = (user: User) => {
+    router.push(`/users/${user.id}`);
   };
 
   const handleCloseModal = () => {
@@ -107,7 +112,11 @@ const UsersPage: React.FC = () => {
 
       <div className="py-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <UserTable onAddUser={handleAddUser} />
+          <UserTable 
+            onAddUser={handleAddUser} 
+            onViewUser={handleViewUser}
+            onEditUser={handleEditUser}
+          />
         </div>
       </div>
 
