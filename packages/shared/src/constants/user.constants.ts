@@ -60,3 +60,6 @@ export const USER_VALIDATION = {
   MAX_NOTES_LENGTH: 1000,
   MAX_ADDRESS_LENGTH: 255,
 } as const;
+
+
+

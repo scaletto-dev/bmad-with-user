@@ -8,7 +8,7 @@ import {
   HTTP_STATUS,
   ApiResponse,
   User,
-  updateUserValidationSchema,
+  updateUserRequestSchema,  
   validateRequestBody,
 } from '@/shared';
 
@@ -186,7 +186,7 @@ const handlePutUser = async (
   }
   
   // Validate request body
-  const updateData = validateRequestBody(updateUserValidationSchema, { ...req.body, id });
+  const updateData = validateRequestBody(updateUserRequestSchema, { ...req.body, id });
   
   // Get user repository
   const userRepository = getUserRepository();

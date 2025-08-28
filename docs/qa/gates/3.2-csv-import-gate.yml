@@ -1,0 +1,115 @@
+schema: 1
+story: '3.2'
+story_title: 'CSV Import with Validation and Error Reporting'
+gate: CONCERNS
+status_reason: 'Implementation complete but BLOCKING: All test files deleted, zero test coverage. While acceptance criteria fully implemented, production deployment blocked by missing test suite.'
+reviewer: 'Quinn (Test Architect)'
+updated: '2025-01-27T12:00:00Z'
+
+# Always present but only active when WAIVED
+waiver:
+  active: false
+  reason: 'Testing gaps too critical - waiver not recommended'
+
+# Issues (blocking and critical)
+top_issues:
+  - id: 'TEST-SUITE-DELETED'
+    severity: CRITICAL
+    title: 'Complete test suite deleted - zero test coverage'
+    description: 'All test files removed, blocking production deployment'
+    refs: ['apps/web/tests/', 'packages/shared/src/**/*.test.ts']
+  - id: 'SECURITY-NOT-TESTED'
+    severity: HIGH
+    title: 'Security controls implemented but not tested'
+    description: 'File upload validation present but security testing not verified'
+    refs: ['apps/web/src/pages/api/users/import.ts']
+  - id: 'PRODUCTION-RISK'
+    severity: CRITICAL
+    title: 'Unacceptable production risk without test coverage'
+    description: 'Core data import functionality lacks any automated testing'
+
+# Risk summary
+risk_summary:
+  totals:
+    critical: 2
+    high: 3
+    medium: 1
+    low: 1
+  highest:
+    id: 'PRODUCTION-DEPLOYMENT'
+    score: 8
+    title: 'Production deployment blocked by missing test coverage'
+  recommendations:
+    must_fix:
+      - 'Restore and implement complete test suite (P0 scenarios first)'
+      - 'Implement security testing for file upload vulnerabilities'
+      - 'Add rate limiting to prevent DoS attacks'
+    monitor:
+      - 'Monitor CSV processing performance with large files'
+      - 'Verify PapaParse security updates'
+      - 'Track error rates in production after deployment'
+
+# Evidence and traceability
+evidence:
+  tests_reviewed: 0
+  risks_identified: 6
+  trace:
+    ac_covered: [1, 2, 3, 4, 5, 6, 7, 8]
+    ac_gaps: []
+    ac_partial: []
+
+# NFR validation
+nfr_validation:
+  security:
+    status: CONCERNS
+    notes: 'File validation implemented but NOT TESTED. Rate limiting missing. DoS vulnerability present.'
+  performance:
+    status: PASS
+    notes: 'PapaParse efficiency, large file handling, memory management implemented but not performance tested'
+  reliability:
+    status: PASS
+    notes: 'Comprehensive error handling, detailed error reporting, recovery workflows well implemented'
+  maintainability:
+    status: PASS
+    notes: 'Modular design, clear separation of concerns, well-documented code structure'
+
+# Quality score (0-100)
+quality_score: 45
+
+# Test design summary
+test_design:
+  scenarios_total: 24
+  by_level:
+    unit: 12
+    integration: 8
+    e2e: 4
+  by_priority:
+    p0: 8
+    p1: 10
+    p2: 6
+  coverage_gaps:
+    - 'All unit tests missing'
+    - 'All integration tests missing'
+    - 'All E2E tests missing'
+    - 'Security testing not implemented'
+    - 'Performance testing not implemented'
+  planning_ref: 'docs/qa/assessments/3.2-csv-import-test-design-20240115.md'
+
+# Recommendations
+recommendations:
+  immediate:
+    - action: 'URGENT: Restore deleted test files and implement P0 scenarios'
+      refs: ['apps/web/tests/', 'packages/shared/src/**/*.test.ts']
+    - action: 'Implement security testing for file upload vulnerabilities'
+      refs: ['apps/web/src/pages/api/users/import.ts']
+    - action: 'Add rate limiting and DoS protection'
+      refs: ['apps/web/src/pages/api/users/import.ts']
+    - action: 'Implement comprehensive unit tests for CSV parsing logic'
+      refs: ['apps/web/src/pages/api/users/import.ts']
+  future:
+    - action: 'Add performance monitoring for large file imports'
+      refs: ['apps/web/src/pages/api/users/import.ts']
+    - action: 'Consider implementing resumable uploads for very large files'
+      refs: ['apps/web/src/components/user/CsvImportModal.tsx']
+    - action: 'Add CSV template download feature for users'
+      refs: ['apps/web/src/components/user/CsvImportModal.tsx']

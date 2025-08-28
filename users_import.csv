@@ -1,0 +1,18 @@
+﻿email,firstName,lastName,phone,avatar,status,role,department,jobTitle,dateOfBirth,address,city,country,notes
+full@example.com,Sarah,Connor,+1-555-0123,https://example.com/avatar.jpg,active,admin,Engineering,Software Engineer,1985-07-13,123 Tech Street,San Francisco,USA,Test user with all fields populated
+baoqwe0169@gmail.com,bao,truong,12313123,https://example.com/avatar2.jpg,active,user,nha trang,nha trang,2003-09-17,nha trang,nha trang,viet nam,abv
+baoqwe1@gmail.com,bao 3,truong,12313123,https://example.com/avatar2.jpg,active,user,nha trang,nha trang,2003-09-17,nha trang,nha trang,viet nam,abv
+julia.roberts@example.com,Julia,Roberts,+1-555-1002,https://example.com/avatar2.jpg,active,editor,Design,UX Designer,1988-07-21,22 Sunset Blvd,Los Angeles,USA,Random test user
+david.lee@example.com,David,Lee,+1-555-1003,https://example.com/avatar3.jpg,active,admin,Engineering,DevOps Engineer,1985-11-05,99 Ocean Drive,Miami,USA,Random test user
+maria.garcia@example.com,Maria,Garcia,+1-555-1004,https://example.com/avatar4.jpg,active,user,Sales,Account Manager,1992-02-17,18 Green Street,Chicago,USA,Random test user
+emma.wilson@example.com,Emma,Wilson,+1-555-1006,https://example.com/avatar6.jpg,active,user,Support,Customer Support,1996-06-14,11 King Road,Houston,USA,Random test user
+oliver.brown@example.com,Oliver,Brown,+1-555-1007,https://example.com/avatar7.jpg,active,editor,HR,HR Specialist,1989-01-09,62 Pine Lane,Seattle,USA,Random test user
+sophia.davis@example.com,Sophia,Davis,+1-555-1008,https://example.com/avatar8.jpg,active,user,Engineering,Frontend Developer,1995-10-25,31 Maple Drive,Austin,USA,Random test user
+liam.miller@example.com,Liam,Miller,+1-555-1009,https://example.com/avatar9.jpg,active,admin,Engineering,Backend Developer,1987-08-19,88 Hill Street,Denver,USA,Random test user
+isabella.martin@example.com,Isabella,Martin,+1-555-1010,https://example.com/avatar10.jpg,active,viewer,Design,Graphic Designer,1991-12-07,56 River Road,Portland,USA,Random test user
+ethan.thomas@example.com,Ethan,Thomas,+1-555-1011,https://example.com/avatar11.jpg,active,user,Operations,Project Manager,1986-05-23,34 Oak Avenue,Dallas,USA,Random test user
+mia.anderson@example.com,Mia,Anderson,+1-555-1012,https://example.com/avatar12.jpg,active,editor,Legal,Compliance Officer,1994-04-02,27 Birch Street,San Diego,USA,Random test user
+james.johnson@example.com,James,Johnson,+1-555-1005,https://example.com/avatar5.jpg,active,viewer,Finance,Financial Analyst,1993-09-30,77 Main Avenue,Boston,USA,Random test user
+amelia.moore@example.com,Bao,Moore,+1-555-1014,https://example.com/avatar14.jpg,active,viewer,Marketing,SEO Specialist,1997-01-29,15 Walnut Street,Phoenix,USA,Random test user
+alex.smith@example.com,Alex,Smith,+1-555-1001,https://example.com/avatar1.jpg,active,user,Marketing,Content Strategist,1990-03-12,45 Market Street,New York,USA,Random test user
+bao11@gmail.com,bao 1,bao,131231232,https://example.com/avatar18.jpg,active,user,nha trang,nha trang,2003-09-09,nha trang,nha trang,viet nam,abc

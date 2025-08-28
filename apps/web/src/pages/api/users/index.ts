@@ -11,8 +11,8 @@ import {
   User,
   validateQueryParams,
   validateRequestBody,
-  ApiUserQueryParamsSchema,
-  CreateUserRequestSchema,
+  apiUserQueryParamsSchema,
+  createUserRequestSchema,
 } from '@/shared';
 
 /**
@@ -31,7 +31,7 @@ const handleGetUsers = async (
   );
   
   // Validate query parameters
-  const queryParams = validateQueryParams(ApiUserQueryParamsSchema, normalizedQuery);
+  const queryParams = validateQueryParams(apiUserQueryParamsSchema, normalizedQuery);
   
   // Get user repository
   const userRepository = getUserRepository();
@@ -69,7 +69,7 @@ const handlePostUser = async (
   res: NextApiResponse<ApiResponse<User>>
 ): Promise<void> => {
   // Validate request body
-  const userData = validateRequestBody(CreateUserRequestSchema, req.body);
+  const userData = validateRequestBody(createUserRequestSchema, req.body);
   
   // Get user repository
   const userRepository = getUserRepository();

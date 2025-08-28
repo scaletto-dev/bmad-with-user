@@ -102,7 +102,7 @@ export class UserRepository extends BaseRepository {
     try {
       const { data, error } = await this.client
         .from('users')
-        .insert(userData)
+        .insert(userData as any)
         .select()
         .single();
 
@@ -158,6 +158,30 @@ export class UserRepository extends BaseRepository {
       return this.success(true);
     } catch (error) {
       return this.handleSupabaseError(error, 'delete');
+    }
+  }
+
+  /**
+   * Find user by email
+   */
+  async findByEmail(email: string): Promise<RepositoryResponse<User | null>> {
+    try {
+      const { data, error } = await this.client
+        .from('users')
+        .select('*')
+        .eq('email', email)
+        .single();
+
+      if (error) {
+        if (error.code === 'PGRST116') {
+          return this.success(null);
+        }
+        return this.handleSupabaseError(error, 'findByEmail');
+      }
+
+      return this.success(data);
+    } catch (error) {
+      return this.handleSupabaseError(error, 'findByEmail');
     }
   }
 

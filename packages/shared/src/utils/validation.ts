@@ -77,45 +77,11 @@ export const isValidDateOfBirth = (date: Date): boolean => {
 /**
  * Request validation schemas using Zod
  */
-export const createUserValidationSchema = z.object({
-  email: z.string().email('Invalid email format'),
-  firstName: z.string().min(1, 'First name is required').max(100, 'First name too long'),
-  lastName: z.string().min(1, 'Last name is required').max(100, 'Last name too long'),
-  phone: z.string().optional().refine((val) => !val || isValidPhoneNumber(val), {
-    message: 'Invalid phone number format',
-  }),
-  avatar: z.string().url('Invalid avatar URL').optional(),
-  status: z.enum(['active', 'inactive', 'suspended']).default('active'),
-  role: z.string().min(1, 'Role is required').max(50, 'Role too long'),
-  department: z.string().max(100, 'Department name too long').optional(),
-  jobTitle: z.string().max(100, 'Job title too long').optional(),
-  dateOfBirth: z.string().optional().refine((val) => {
-    if (!val) return true; // Optional field
-    // Check if it's a valid date string (YYYY-MM-DD format)
-    const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
-    if (!dateRegex.test(val)) return false;
-    // Check if it's a valid date
-    const date = new Date(val);
-    return !isNaN(date.getTime()) && isValidDateOfBirth(date);
-  }, { message: 'Invalid date format. Expected YYYY-MM-DD' }),
-  address: z.string().max(255, 'Address too long').optional(),
-  city: z.string().max(100, 'City name too long').optional(),
-  country: z.string().max(100, 'Country name too long').optional(),
-  notes: z.string().max(1000, 'Notes too long').optional(),
-});
+// Note: request schemas live in packages/shared/src/schemas to avoid cycles
 
-export const updateUserValidationSchema = createUserValidationSchema.partial().extend({
-  id: z.string().uuid('Invalid user ID format'),
-});
+// Note: update schema re-export removed to avoid circular imports
 
-export const userQueryValidationSchema = z.object({
-  page: z.coerce.number().int().min(1, 'Page must be at least 1').optional(),
-  pageSize: z.coerce.number().int().min(1).max(100, 'Page size must be between 1 and 100').optional(),
-  search: z.string().max(255, 'Search term too long').optional(),
-  status: z.enum(['active', 'inactive', 'suspended']).optional(),
-  sortBy: z.string().max(50, 'Sort field too long').optional(),
-  sortOrder: z.enum(['asc', 'desc']).optional(),
-});
+// Note: query params schema lives in schemas; not re-exported here to avoid cycles
 
 /**
  * Validation middleware for API requests

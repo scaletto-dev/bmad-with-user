@@ -100,3 +100,6 @@ INSERT INTO users (email, "firstName", "lastName", role, department, "jobTitle")
 
 -- Verify the data was inserted correctly
 SELECT id, email, "firstName", "lastName", status, role, department, "jobTitle", "createdAt", "updatedAt" FROM users;
+
+
+

@@ -1,45 +1,46 @@
 /**
- * Data formatting utility functions
+ * Formatting helper utilities
  */
 
 /**
- * Format a date to a readable string
+ * Format a Date or date-string to YYYY-MM-DD
  */
-export const formatDate = (date: Date | string): string => {
-  const dateObj = typeof date === 'string' ? new Date(date) : date;
-  return dateObj.toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
+export const formatDate = (value: Date | string | undefined | null): string => {
+  if (!value) return '';
+  const date = typeof value === 'string' ? new Date(value) : value;
+  if (Number.isNaN(date.getTime())) return '';
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
 };
 
 /**
- * Format a date with time
+ * Format a Date or date-string to YYYY-MM-DD HH:mm
  */
-export const formatDateTime = (date: Date | string): string => {
-  const dateObj = typeof date === 'string' ? new Date(date) : date;
-  return dateObj.toLocaleString('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+export const formatDateTime = (value: Date | string | undefined | null): string => {
+  if (!value) return '';
+  const date = typeof value === 'string' ? new Date(value) : value;
+  if (Number.isNaN(date.getTime())) return '';
+  const ymd = formatDate(date);
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${ymd} ${hours}:${minutes}`;
 };
 
 /**
- * Format user's full name
+ * Combine first and last name into a full name, trimmed
  */
-export const formatFullName = (firstName: string, lastName: string): string => {
-  return `${firstName.trim()} ${lastName.trim()}`;
+export const formatFullName = (firstName?: string | null, lastName?: string | null): string => {
+  const parts = [firstName?.trim(), lastName?.trim()].filter(Boolean) as string[];
+  return parts.join(' ');
 };
 
 /**
- * Format user status for display
+ * Convert status code to human friendly label
  */
-export const formatUserStatus = (status: string): string => {
-  switch (status.toLowerCase()) {
+export const formatUserStatus = (status?: 'active' | 'inactive' | 'suspended' | null): string => {
+  switch (status) {
     case 'active':
       return 'Active';
     case 'inactive':
@@ -47,37 +48,45 @@ export const formatUserStatus = (status: string): string => {
     case 'suspended':
       return 'Suspended';
     default:
-      return status;
+      return '';
   }
 };
 
 /**
- * Truncate text to specified length
+ * Truncate text to maxLength and append ellipsis if needed
  */
-export const truncateText = (text: string, maxLength: number): string => {
-  if (text.length <= maxLength) {
-    return text;
-  }
-  return text.substring(0, maxLength - 3) + '...';
+export const truncateText = (text: string | undefined | null, maxLength = 100): string => {
+  if (!text) return '';
+  const trimmed = text.trim();
+  if (trimmed.length <= maxLength) return trimmed;
+  return `${trimmed.slice(0, Math.max(0, maxLength - 1))}…`;
 };
 
 /**
- * Format phone number for display
+ * Basic international phone formatting: keep digits, preserve leading +, group for readability
  */
-export const formatPhoneNumber = (phone: string): string => {
-  // Basic US phone number formatting
-  const cleaned = phone.replace(/\D/g, '');
-  if (cleaned.length === 10) {
-    return `(${cleaned.slice(0, 3)}) ${cleaned.slice(3, 6)}-${cleaned.slice(6)}`;
+export const formatPhoneNumber = (phone: string | undefined | null): string => {
+  if (!phone) return '';
+  const hasPlus = phone.trim().startsWith('+');
+  const digits = phone.replace(/\D/g, '');
+  const groups: string[] = [];
+  for (let i = 0; i < digits.length; i += 3) {
+    groups.push(digits.slice(i, i + 3));
   }
-  return phone; // Return original if not standard format
+  return `${hasPlus ? '+' : ''}${groups.join(' ')}`.trim();
 };
 
 /**
- * Convert string to title case
+ * Convert a string to Title Case
  */
-export const toTitleCase = (str: string): string => {
-  return str.replace(/\w\S*/g, (txt) => {
-    return txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase();
-  });
+export const toTitleCase = (value: string | undefined | null): string => {
+  if (!value) return '';
+  return value
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ');
 };
+
+

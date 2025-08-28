@@ -1,10 +1,10 @@
 // User validation schemas
 export {
-  UserStatusSchema,
-  UserSchema,
-  CreateUserRequestSchema,
-  UpdateUserRequestSchema,
-  UserQueryParamsSchema,
+  userStatusSchema,
+  userSchema,
+  createUserRequestSchema,
+  updateUserRequestSchema,
+  userQueryParamsSchema,
 } from './user.schema';
 
 // API validation schemas  

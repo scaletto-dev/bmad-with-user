@@ -34,7 +34,7 @@ export interface CreateUserRequest {
   role?: string;
   department?: string;
   jobTitle?: string;
-  dateOfBirth?: Date;
+  dateOfBirth?: string; // YYYY-MM-DD string per story; BE converts as needed
   address?: string;
   city?: string;
   country?: string;

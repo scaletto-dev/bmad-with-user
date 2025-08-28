@@ -1,9 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
   UpdateUserRequest, 
   User, 
-  updateUserValidationSchema 
+  createUserRequestSchema 
 } from '@/shared';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 
 interface UserEditFormProps {
   user: User;
@@ -12,22 +14,7 @@ interface UserEditFormProps {
   loading?: boolean;
 }
 
-interface FormData {
-  email: string;
-  firstName: string;
-  lastName: string;
-  phone?: string;
-  avatar?: string;
-  status: 'active' | 'inactive' | 'suspended';
-  role: string;
-  department?: string;
-  jobTitle?: string;
-  dateOfBirth?: string;
-  address?: string;
-  city?: string;
-  country?: string;
-  notes?: string;
-}
+type FormData = Omit<UpdateUserRequest, 'id'>;
 
 const UserEditForm: React.FC<UserEditFormProps> = ({
   user,
@@ -35,41 +22,28 @@ const UserEditForm: React.FC<UserEditFormProps> = ({
   onCancel,
   loading = false
 }) => {
-  const [formData, setFormData] = useState<FormData>({
-    email: '',
-    firstName: '',
-    lastName: '',
-    phone: '',
-    avatar: '',
-    status: 'active',
-    role: 'user',
-    department: '',
-    jobTitle: '',
-    dateOfBirth: '',
-    address: '',
-    city: '',
-    country: '',
-    notes: ''
+  const { register, handleSubmit, reset, watch, formState: { errors, isDirty } } = useForm<FormData>({
+    resolver: zodResolver(createUserRequestSchema.partial()),
+    defaultValues: {
+      email: '',
+      firstName: '',
+      lastName: '',
+      phone: '',
+      avatar: '',
+      status: 'active',
+      role: 'user',
+      department: '',
+      jobTitle: '',
+      dateOfBirth: '',
+      address: '',
+      city: '',
+      country: '',
+      notes: ''
+    }
   });
 
-  const [originalData, setOriginalData] = useState<FormData>({
-    email: '',
-    firstName: '',
-    lastName: '',
-    phone: '',
-    avatar: '',
-    status: 'active',
-    role: 'user',
-    department: '',
-    jobTitle: '',
-    dateOfBirth: '',
-    address: '',
-    city: '',
-    country: '',
-    notes: ''
-  });
-
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const formData = watch();
+  const [originalData, setOriginalData] = useState<FormData>(formData);
 
   // Helper function to format date for input
   const formatDateForInput = (date?: Date | string): string => {
@@ -102,11 +76,10 @@ const UserEditForm: React.FC<UserEditFormProps> = ({
       city: user.city || '',
       country: user.country || '',
       notes: user.notes || ''
-    };
-    
-    setFormData(userData);
+    } as FormData;
+    reset(userData);
     setOriginalData(userData);
-  }, [user]);
+  }, [user, reset]);
 
   // Check if a field has been modified
   const isFieldModified = (field: keyof FormData): boolean => {
@@ -120,80 +93,14 @@ const UserEditForm: React.FC<UserEditFormProps> = ({
     );
   };
 
-  const handleInputChange = (field: keyof FormData) => (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
-  ) => {
-    const value = e.target.value;
-    setFormData((prev: FormData) => ({
-      ...prev,
-      [field]: field === 'status' ? value as 'active' | 'inactive' | 'suspended' : value
-    }));
-
-    // Clear field error when user starts typing
-    if (errors[field]) {
-      setErrors(prev => ({
-        ...prev,
-        [field]: ''
-      }));
-    }
-  };
-
-  const handleDateChange = (field: keyof FormData) => (
-    e: React.ChangeEvent<HTMLInputElement>
-  ) => {
-    const value = e.target.value;
-    setFormData((prev: FormData) => ({
-      ...prev,
-      [field]: value || undefined
-    }));
-
-    // Clear field error when user starts typing
-    if (errors[field]) {
-      setErrors(prev => ({
-        ...prev,
-        [field]: ''
-      }));
-    }
-  };
-
-  const validateForm = (): boolean => {
-    try {
-      updateUserValidationSchema.parse({ ...formData, id: user.id });
-      setErrors({});
-      return true;
-    } catch (error: unknown) {
-      const fieldErrors: Record<string, string> = {};
-      
-      if (error && typeof error === 'object' && 'errors' in error) {
-        const zodError = error as { errors: Array<{ path: string[]; message: string }> };
-        zodError.errors.forEach((err) => {
-          if (err.path && err.path.length > 0) {
-            fieldErrors[err.path[0]] = err.message;
-          }
-        });
-      }
-      
-      setErrors(fieldErrors);
-      return false;
-    }
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    if (!validateForm()) {
-      return;
-    }
-
-    // Only submit modified fields
+  const onValidSubmit = (data: FormData) => {
     const modifiedData: Record<string, string | undefined> = {};
-    Object.keys(formData).forEach(key => {
-      const fieldKey = key as keyof FormData;
-      if (formData[fieldKey] !== originalData[fieldKey]) {
-        modifiedData[fieldKey] = formData[fieldKey];
+    Object.keys(data).forEach(key => {
+      const k = key as keyof FormData;
+      if (data[k] !== originalData[k]) {
+        modifiedData[k] = data[k];
       }
     });
-
     onSubmit({ ...modifiedData, id: user.id } as UpdateUserRequest);
   };
 
@@ -222,7 +129,7 @@ const UserEditForm: React.FC<UserEditFormProps> = ({
           )}
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form onSubmit={handleSubmit(onValidSubmit)} className="space-y-6" aria-label="Edit user form">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Personal Information Section */}
             <div className="space-y-4">
@@ -241,14 +148,13 @@ const UserEditForm: React.FC<UserEditFormProps> = ({
                 <input
                   type="text"
                   id="firstName"
-                  value={formData.firstName}
-                  onChange={handleInputChange('firstName')}
+                  {...register('firstName')}
                   className={getFieldClasses('firstName', !!errors.firstName)}
                   disabled={loading}
                   placeholder="Enter first name"
                 />
                 {errors.firstName && (
-                  <p className="mt-1 text-sm text-red-600">{errors.firstName}</p>
+                  <p className="mt-1 text-sm text-red-600">{errors.firstName.message as string}</p>
                 )}
               </div>
 
@@ -263,14 +169,13 @@ const UserEditForm: React.FC<UserEditFormProps> = ({
                 <input
                   type="text"
                   id="lastName"
-                  value={formData.lastName}
-                  onChange={handleInputChange('lastName')}
+                  {...register('lastName')}
                   className={getFieldClasses('lastName', !!errors.lastName)}
                   disabled={loading}
                   placeholder="Enter last name"
                 />
                 {errors.lastName && (
-                  <p className="mt-1 text-sm text-red-600">{errors.lastName}</p>
+                  <p className="mt-1 text-sm text-red-600">{errors.lastName.message as string}</p>
                 )}
               </div>
 
@@ -285,14 +190,13 @@ const UserEditForm: React.FC<UserEditFormProps> = ({
                 <input
                   type="email"
                   id="email"
-                  value={formData.email}
-                  onChange={handleInputChange('email')}
+                  {...register('email')}
                   className={getFieldClasses('email', !!errors.email)}
                   disabled={loading}
                   placeholder="Enter email address"
                 />
                 {errors.email && (
-                  <p className="mt-1 text-sm text-red-600">{errors.email}</p>
+                  <p className="mt-1 text-sm text-red-600">{errors.email.message as string}</p>
                 )}
               </div>
 
@@ -307,14 +211,13 @@ const UserEditForm: React.FC<UserEditFormProps> = ({
                 <input
                   type="tel"
                   id="phone"
-                  value={formData.phone}
-                  onChange={handleInputChange('phone')}
+                  {...register('phone')}
                   className={getFieldClasses('phone', !!errors.phone)}
                   disabled={loading}
                   placeholder="Enter phone number"
                 />
                 {errors.phone && (
-                  <p className="mt-1 text-sm text-red-600">{errors.phone}</p>
+                  <p className="mt-1 text-sm text-red-600">{errors.phone.message as string}</p>
                 )}
               </div>
 
@@ -329,13 +232,12 @@ const UserEditForm: React.FC<UserEditFormProps> = ({
                 <input
                   type="date"
                   id="dateOfBirth"
-                  value={formData.dateOfBirth}
-                  onChange={handleDateChange('dateOfBirth')}
+                  {...register('dateOfBirth', { setValueAs: (v) => (v === '' ? undefined : v) })}
                   className={getFieldClasses('dateOfBirth', !!errors.dateOfBirth)}
                   disabled={loading}
                 />
                 {errors.dateOfBirth && (
-                  <p className="mt-1 text-sm text-red-600">{errors.dateOfBirth}</p>
+                  <p className="mt-1 text-sm text-red-600">{errors.dateOfBirth.message as string}</p>
                 )}
               </div>
 
@@ -350,14 +252,13 @@ const UserEditForm: React.FC<UserEditFormProps> = ({
                 <input
                   type="url"
                   id="avatar"
-                  value={formData.avatar}
-                  onChange={handleInputChange('avatar')}
+                  {...register('avatar')}
                   className={getFieldClasses('avatar', !!errors.avatar)}
                   disabled={loading}
                   placeholder="Enter avatar image URL"
                 />
                 {errors.avatar && (
-                  <p className="mt-1 text-sm text-red-600">{errors.avatar}</p>
+                  <p className="mt-1 text-sm text-red-600">{errors.avatar.message as string}</p>
                 )}
               </div>
             </div>
@@ -378,8 +279,7 @@ const UserEditForm: React.FC<UserEditFormProps> = ({
                 </label>
                 <select
                   id="status"
-                  value={formData.status}
-                  onChange={handleInputChange('status')}
+                  {...register('status')}
                   className={getFieldClasses('status', !!errors.status)}
                   disabled={loading}
                 >
@@ -388,7 +288,7 @@ const UserEditForm: React.FC<UserEditFormProps> = ({
                   <option value="suspended">Suspended</option>
                 </select>
                 {errors.status && (
-                  <p className="mt-1 text-sm text-red-600">{errors.status}</p>
+                  <p className="mt-1 text-sm text-red-600">{errors.status.message as string}</p>
                 )}
               </div>
 
@@ -403,14 +303,13 @@ const UserEditForm: React.FC<UserEditFormProps> = ({
                 <input
                   type="text"
                   id="role"
-                  value={formData.role}
-                  onChange={handleInputChange('role')}
+                  {...register('role')}
                   className={getFieldClasses('role', !!errors.role)}
                   disabled={loading}
                   placeholder="Enter user role"
                 />
                 {errors.role && (
-                  <p className="mt-1 text-sm text-red-600">{errors.role}</p>
+                  <p className="mt-1 text-sm text-red-600">{errors.role.message as string}</p>
                 )}
               </div>
 
@@ -425,14 +324,13 @@ const UserEditForm: React.FC<UserEditFormProps> = ({
                 <input
                   type="text"
                   id="department"
-                  value={formData.department}
-                  onChange={handleInputChange('department')}
+                  {...register('department')}
                   className={getFieldClasses('department', !!errors.department)}
                   disabled={loading}
                   placeholder="Enter department"
                 />
                 {errors.department && (
-                  <p className="mt-1 text-sm text-red-600">{errors.department}</p>
+                  <p className="mt-1 text-sm text-red-600">{errors.department.message as string}</p>
                 )}
               </div>
 
@@ -447,14 +345,13 @@ const UserEditForm: React.FC<UserEditFormProps> = ({
                 <input
                   type="text"
                   id="jobTitle"
-                  value={formData.jobTitle}
-                  onChange={handleInputChange('jobTitle')}
+                  {...register('jobTitle')}
                   className={getFieldClasses('jobTitle', !!errors.jobTitle)}
                   disabled={loading}
                   placeholder="Enter job title"
                 />
                 {errors.jobTitle && (
-                  <p className="mt-1 text-sm text-red-600">{errors.jobTitle}</p>
+                  <p className="mt-1 text-sm text-red-600">{errors.jobTitle.message as string}</p>
                 )}
               </div>
 
@@ -469,14 +366,13 @@ const UserEditForm: React.FC<UserEditFormProps> = ({
                 <input
                   type="text"
                   id="address"
-                  value={formData.address}
-                  onChange={handleInputChange('address')}
+                  {...register('address')}
                   className={getFieldClasses('address', !!errors.address)}
                   disabled={loading}
                   placeholder="Enter address"
                 />
                 {errors.address && (
-                  <p className="mt-1 text-sm text-red-600">{errors.address}</p>
+                  <p className="mt-1 text-sm text-red-600">{errors.address.message as string}</p>
                 )}
               </div>
 
@@ -491,14 +387,13 @@ const UserEditForm: React.FC<UserEditFormProps> = ({
                 <input
                   type="text"
                   id="city"
-                  value={formData.city}
-                  onChange={handleInputChange('city')}
+                  {...register('city')}
                   className={getFieldClasses('city', !!errors.city)}
                   disabled={loading}
                   placeholder="Enter city"
                 />
                 {errors.city && (
-                  <p className="mt-1 text-sm text-red-600">{errors.city}</p>
+                  <p className="mt-1 text-sm text-red-600">{errors.city.message as string}</p>
                 )}
               </div>
 
@@ -513,14 +408,13 @@ const UserEditForm: React.FC<UserEditFormProps> = ({
                 <input
                   type="text"
                   id="country"
-                  value={formData.country}
-                  onChange={handleInputChange('country')}
+                  {...register('country')}
                   className={getFieldClasses('country', !!errors.country)}
                   disabled={loading}
                   placeholder="Enter country"
                 />
                 {errors.country && (
-                  <p className="mt-1 text-sm text-red-600">{errors.country}</p>
+                  <p className="mt-1 text-sm text-red-600">{errors.country.message as string}</p>
                 )}
               </div>
             </div>
@@ -536,15 +430,14 @@ const UserEditForm: React.FC<UserEditFormProps> = ({
             </label>
             <textarea
               id="notes"
-              value={formData.notes}
-              onChange={handleInputChange('notes')}
+              {...register('notes')}
               rows={4}
               className={getFieldClasses('notes', !!errors.notes)}
               disabled={loading}
               placeholder="Enter any additional notes about this user"
             />
             {errors.notes && (
-              <p className="mt-1 text-sm text-red-600">{errors.notes}</p>
+              <p className="mt-1 text-sm text-red-600">{errors.notes.message as string}</p>
             )}
           </div>
 
@@ -560,7 +453,7 @@ const UserEditForm: React.FC<UserEditFormProps> = ({
             </button>
             <button
               type="submit"
-              disabled={loading || !hasModifications()}
+              disabled={loading || !isDirty}
               className="px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading ? (

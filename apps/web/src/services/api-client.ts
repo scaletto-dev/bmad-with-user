@@ -121,6 +121,75 @@ export const apiClient = {
   },
 
   /**
+   * Download file from endpoint
+   */
+  download: async (endpoint: string, params?: Record<string, string | number>, filename?: string): Promise<void> => {
+    const url = new URL(`${API_CONFIG.baseUrl}${endpoint}`, window.location.origin);
+
+    if (params) {
+      Object.entries(params).forEach(([key, value]) => {
+        url.searchParams.append(key, String(value));
+      });
+    }
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), API_CONFIG.timeout);
+
+    try {
+      const response = await fetch(url.toString(), {
+        method: 'GET',
+        headers: {
+          ...API_CONFIG.headers,
+        },
+        signal: controller.signal,
+      });
+
+      clearTimeout(timeoutId);
+
+      if (!response.ok) {
+        await apiClient.handleErrorResponse(response);
+      }
+
+      // Get filename from response headers or use provided filename
+      const contentDisposition = response.headers.get('content-disposition');
+      let downloadFilename = filename;
+
+      if (contentDisposition) {
+        const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+        if (filenameMatch && filenameMatch[1]) {
+          downloadFilename = filenameMatch[1].replace(/['"]/g, '');
+        }
+      }
+
+      // Create blob and download
+      const blob = await response.blob();
+      const downloadUrl = window.URL.createObjectURL(blob);
+
+      const link = document.createElement('a');
+      link.href = downloadUrl;
+      link.download = downloadFilename || 'download.csv';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      // Clean up the object URL
+      window.URL.revokeObjectURL(downloadUrl);
+    } catch (error) {
+      clearTimeout(timeoutId);
+
+      if (error instanceof ApiError) {
+        throw error;
+      }
+
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        throw new ApiError(408, 'TIMEOUT', 'Request timeout. Please try again.');
+      }
+
+      throw new ApiError(500, 'DOWNLOAD_ERROR', 'Failed to download file. Please try again.');
+    }
+  },
+
+  /**
    * Generic request method with error handling
    */
   request: async <T>(url: string, options: RequestInit = {}): Promise<T> => {
